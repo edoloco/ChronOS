@@ -950,7 +950,7 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
 
     /** Extendido: "Abrir aquí" fuerza abrir una app instalada en el extendido, en el extendido (lo normal es el principal). */
     private SquareButton hereBtn() {
-        if (hub.isPrincipal() || solo) return null;
+        if (hub().isPrincipal() || solo) return null;   // hub() : se arma antes de que hub exista
         if (hereSq == null) {
             hereSq = new SquareButton(this, SquareButton.APPS, "Abrir aquí", false, night);
             hereSq.setOnClickListener(v -> { showStart(false); openHereMenu(); });
