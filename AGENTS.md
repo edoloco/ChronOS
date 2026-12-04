@@ -134,6 +134,8 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
   Deslizar hacia arriba o tocar → barra igual a la action bar con `TaskbarView` (recientes del principal por
   `recReq`/`recList`; tocar abre en el principal con `launch`, mantener marca para cerrar). El logo vuelve el
   extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Ventana de la accesibilidad; solo conectados.
+- **Abrir aquí** (menú Inicio, solo en el extendido, `hereBtn` / `openHereMenu`): grilla con buscador de las apps
+  instaladas en el extendido; tocar una la abre en el extendido (forzado: lo normal es que se abran en el principal).
 - **Portapapeles** (`ClipSync`): lo copiado en el principal se copia en el extendido (`clip {x}`). Android 10+ solo
   deja leerlo en segundo plano al teclado elegido: lo escucha `RemoteIme` (el teclado de ChronOS en el principal).
 - **Zona Wi-Fi de un toque** (`Hotspot`): Android no deja encenderla a una app; la accesibilidad abre su pantalla de

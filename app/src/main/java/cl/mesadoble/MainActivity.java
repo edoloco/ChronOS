@@ -871,7 +871,10 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
         startPanel.addView(head);
         // orden: lo más usado arriba
         SquareButton[] order = {byKind(SquareButton.APPS), settingsBtn, byKind(SquareButton.DESKS), statusBtn,
-                byKind(SquareButton.TOOLS), phoneSettingsBtn(), soloBtn(), powerBtn(), batOpBtn(), aboutBtn()};   // Teléfono normal y Cerrar ChronOS: dentro de Apagar   // Archivos está en Herramientas
+                byKind(SquareButton.TOOLS), phoneSettingsBtn(), soloBtn(), powerBtn(), hereBtn(), batOpBtn(), aboutBtn()};   // Teléfono normal y Cerrar ChronOS: dentro de Apagar   // Archivos está en Herramientas
+        java.util.List<SquareButton> ol = new java.util.ArrayList<>();
+        for (SquareButton b : order) if (b != null) ol.add(b);
+        order = ol.toArray(new SquareButton[0]);
         LinearLayout row = null;
         for (int i = 0; i < order.length; i++) {
             if (i % 4 == 0) {
@@ -942,6 +945,93 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
 
     /** Menú inicio: centro de apagado. */
     private SquareButton batOpSq;
+
+    private SquareButton hereSq;
+
+    /** Extendido: "Abrir aquí" fuerza abrir una app instalada en el extendido, en el extendido (lo normal es el principal). */
+    private SquareButton hereBtn() {
+        if (hub.isPrincipal() || solo) return null;
+        if (hereSq == null) {
+            hereSq = new SquareButton(this, SquareButton.APPS, "Abrir aquí", false, night);
+            hereSq.setOnClickListener(v -> { showStart(false); openHereMenu(); });
+            squares.add(hereSq);
+        }
+        if (hereSq.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) hereSq.getParent()).removeView(hereSq);
+        return hereSq;
+    }
+
+    /** Apps instaladas en ESTE teléfono (el extendido), con buscador: tocar una la abre aquí mismo. */
+    private void openHereMenu() {
+        boolean dk = CardTheme.sheetNight(night);
+        Ui.Sheet sh = new Ui.Sheet(this).title("Abrir en el extendido")
+                .message("Apps instaladas en este teléfono. Se abren aquí, no en el principal.");
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        android.widget.EditText q = new android.widget.EditText(this);
+        q.setHint("Buscar");
+        q.setSingleLine(true);
+        q.setTextColor(Ui.fg(dk));
+        q.setHintTextColor((Ui.fg(dk) & 0x00FFFFFF) | 0x88000000);
+        box.addView(q, new LinearLayout.LayoutParams(-1, -2));
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        android.widget.GridLayout grid = new android.widget.GridLayout(this);
+        grid.setColumnCount(4);
+        sv.addView(grid, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        box.addView(sv, new LinearLayout.LayoutParams(-1, Math.round(getResources().getDisplayMetrics().heightPixels * 0.5f)));
+        sh.view(box).button("Cerrar", false, null);
+        android.app.Dialog dlg = sh.dialog();
+        java.util.List<Object[]> all = new java.util.ArrayList<>();   // {label, pkg, icon}
+        int cell = (int) Math.min(dp(86), (getResources().getDisplayMetrics().widthPixels - dp(80)) / 4f);
+        Runnable fill = () -> {
+            grid.removeAllViews();
+            String f = q.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+            for (Object[] a : all) {
+                if (!f.isEmpty() && !((String) a[0]).toLowerCase(java.util.Locale.ROOT).contains(f)) continue;
+                LinearLayout c = new LinearLayout(this);
+                c.setOrientation(LinearLayout.VERTICAL);
+                c.setGravity(Gravity.CENTER_HORIZONTAL);
+                c.setPadding(dp(4), dp(8), dp(4), dp(8));
+                android.widget.ImageView iv = new android.widget.ImageView(this);
+                iv.setImageDrawable((android.graphics.drawable.Drawable) a[2]);
+                c.addView(iv, new LinearLayout.LayoutParams(dp(44), dp(44)));
+                TextView tv = new TextView(this);
+                tv.setText((String) a[0]);
+                tv.setTextSize(11);
+                tv.setMaxLines(2);
+                tv.setGravity(Gravity.CENTER);
+                tv.setTextColor(Ui.fg(dk));
+                c.addView(tv, new LinearLayout.LayoutParams(-1, -2));
+                String pkg = (String) a[1];
+                c.setOnClickListener(v -> {
+                    dlg.dismiss();
+                    Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (i == null) { Toast.makeText(this, "No se pudo abrir", Toast.LENGTH_SHORT).show(); return; }
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+                    try { startActivity(i); } catch (Exception e) { Toast.makeText(this, "No se pudo abrir", Toast.LENGTH_SHORT).show(); }
+                });
+                grid.addView(c, new android.widget.GridLayout.LayoutParams(new android.view.ViewGroup.LayoutParams(cell, -2)));
+            }
+        };
+        q.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable e) { fill.run(); }
+        });
+        sh.show();
+        RecentApps.worker.execute(() -> {
+            android.content.pm.PackageManager pm = getPackageManager();
+            Intent mi = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            java.util.List<Object[]> l = new java.util.ArrayList<>();
+            java.util.Set<String> seen = new java.util.HashSet<>();
+            for (android.content.pm.ResolveInfo r : pm.queryIntentActivities(mi, 0)) {
+                String pk = r.activityInfo.packageName;
+                if (pk.equals(getPackageName()) || !seen.add(pk)) continue;
+                l.add(new Object[]{String.valueOf(r.loadLabel(pm)), pk, r.loadIcon(pm)});
+            }
+            java.util.Collections.sort(l, (x, y) -> ((String) x[0]).compareToIgnoreCase((String) y[0]));
+            main.post(() -> { all.clear(); all.addAll(l); fill.run(); });
+        });
+    }
 
     /** Bat Op (Battery Optimizer): reposo cuando no se usa, pensado para el extendido. A la izquierda de Acerca de. */
     private SquareButton batOpBtn() {
