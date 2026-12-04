@@ -130,7 +130,7 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
   nombre). La app nueva va a la primera celda libre; ordenar es solo a mano (Escritorios › Ordenar y alinear).
 - **Pestaña de apps recientes en el extendido** (`RecentsDrawer`, pref compartida `recDrawer`, def. sí, en
   Configuración y pruebas): cuando otra app tapa a ChronOS en el extendido (`MesaAccess` → `onFront`), queda una
-  pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, sobre la barra de gestos).
+  pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, pegada al borde de abajo: `y = 0` + `FLAG_LAYOUT_NO_LIMITS`, no flotando).
   Deslizar hacia arriba o tocar → barra igual a la action bar con `TaskbarView` (recientes del principal por
   `recReq`/`recList`; tocar abre en el principal con `launch`, mantener marca para cerrar). El logo vuelve el
   extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Ventana de la accesibilidad; solo conectados.

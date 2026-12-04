@@ -26,7 +26,7 @@ import org.json.JSONObject;
 
 /**
  * Apps recientes del principal cuando otra app tapa a ChronOS en el EXTENDIDO (ahí la action bar no se ve).
- * Queda una pestaña chica abajo a la derecha, con la forma de la pestaña del logo de la action bar (NAV). Deslizarla
+ * Queda una pestaña chica pegada al borde de abajo, a la derecha, con la forma de la pestaña del logo de la action bar (NAV). Deslizarla
  * hacia arriba (o tocarla) despliega una barra igual a la action bar con la barra de tareas (`TaskbarView`): tocar una
  * app la abre en el principal; mantener presionada la marca para cerrar. El logo vuelve el extendido a ChronOS.
  * Se cierra deslizando hacia abajo o tocando fuera. Pref compartida "recDrawer" (Configuración y pruebas).
@@ -141,10 +141,10 @@ final class RecentsDrawer {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     o ? -1 : Math.round(tabW()), Math.round(o ? tabH() : closedH()), type,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                            | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                            | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-            lp.y = navInset();   // encima de la barra de gestos de Android
+            lp.y = 0;   // pegada al borde de abajo de la pantalla (sobre la barra de gestos de Android)
             return lp;
         }
 
