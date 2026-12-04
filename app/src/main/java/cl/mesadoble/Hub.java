@@ -300,7 +300,7 @@ public class Hub implements Link.Listener {
             sendImeState();
             sendBattery();
             Peri.share();
-            main.postDelayed(() -> MoveTo.reoffer(app, this), 1500);   // flecha para pasar videos y páginas
+            main.postDelayed(() -> RecentsDrawer.refresh(app, this), 1500);   // pestaña de apps recientes (extendido)
             if (prefs.getBoolean("forceViewPending", false)) {   // vista forzada elegida sin conexión
                 prefs.edit().putBoolean("forceViewPending", false).apply();
                 send("forceView", "v", ForceView.mode(app, true), "w", 1);
@@ -339,12 +339,13 @@ public class Hub implements Link.Listener {
             Torch.other = false;
             if (isPrincipal() && !lostOffered && !lostPending) { lostPending = true; main.postDelayed(lostCheck, 10_000); }
         }
+        main.post(() -> RecentsDrawer.refresh(app, this));   // pestaña de recientes: solo conectados
         for (Link.Listener l : listeners) l.onState(st, inf);
     }
 
     /** Mensajes del otro teléfono que necesitan esta pantalla: Bat Op la despierta al instante. */
     private static final java.util.Set<String> WAKES = new java.util.HashSet<>(java.util.Arrays.asList(
-            "openKb", "kbState", "moveOpen", "call", "dualOpen", "openAsist", "dsOn", "batOpWake", "exitNow", "pickReq"));
+            "openKb", "kbState", "call", "dualOpen", "openAsist", "dsOn", "batOpWake", "exitNow", "pickReq"));
 
     @Override public void onMessage(JSONObject m) {
         String t = m.optString("t");
@@ -360,6 +361,7 @@ public class Hub implements Link.Listener {
             send("powerR", "a", a, "ok", ok, "why", why == null ? "" : why);
             return;
         }
+        if ("recList".equals(t)) main.post(() -> RecentsDrawer.onList(m));   // también a las actividades (sin return)
         // widget de llamadas: todo pasa en el principal
         if ("callLogReq".equals(t)) { if (isPrincipal()) RecentApps.worker.execute(() -> send(Phone.callLog(app))); return; }
         if ("contactsReq".equals(t)) { if (isPrincipal()) { String q = m.optString("q"); RecentApps.worker.execute(() -> send(Phone.contacts(app, q))); } return; }
@@ -500,7 +502,7 @@ public class Hub implements Link.Listener {
             return;
         }
         if ("soundHome".equals(t)) { if (isPrincipal()) Boost.listen(app, this, m.optBoolean("on"), false); return; }   // sonido del extendido aquí
-        if ("moveOpen".equals(t)) { main.post(() -> MoveTo.onMessage(app, this, m)); return; }   // video o página del otro teléfono
+        if ("clip".equals(t)) { if (!isPrincipal()) main.post(() -> ClipSync.received(app, m)); return; }   // portapapeles del principal
         if ("homeAll".equals(t)) {   // se tocó Inicio en el otro teléfono: aquí se cierran los teclados y vuelve la mesa
             main.post(() -> {
                 if (KeyboardActivity.closeAll())
@@ -646,7 +648,7 @@ public class Hub implements Link.Listener {
             if (m.has("b")) prefs.edit().putBoolean(k, m.optBoolean("b")).apply();
             else prefs.edit().putInt(k, m.optInt("i")).apply();
             if ("boost3d".equals(k)) Sound3D.live = m.optInt("i");
-            if ("moveArrow".equals(k)) main.post(() -> MoveTo.reoffer(app, this));
+            if ("recDrawer".equals(k)) main.post(() -> RecentsDrawer.refresh(app, this));
             return;
         }
         if ("vertKbPref".equals(t)) { prefs.edit().putBoolean("vertKbAuto", m.optBoolean("on")).apply(); return; }

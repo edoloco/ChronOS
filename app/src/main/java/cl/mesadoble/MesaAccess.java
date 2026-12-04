@@ -87,8 +87,8 @@ public class MesaAccess extends AccessibilityService {
         lastPkg = pkg;
         front = pkg;
         Hub h = Hub.get(this);
-        // YouTube o un navegador al frente (en cualquiera de los dos): la flecha chica para pasarlo al otro
-        if (h.connected()) MoveTo.onFront(this, h, pkg);
+        // extendido con otra app al frente: pestaña de apps recientes (RecentsDrawer)
+        RecentsDrawer.onFront(this, h, pkg);
         if (!h.isPrincipal() || !h.connected()) return;
         // mesa de dibujo: Sketchbook al frente → el extendido se vuelve tableta (teclados y avisos del sistema no cuentan)
         if (pkg.equals(getPackageName()) || getPackageManager().getLaunchIntentForPackage(pkg) != null) Sketch.front(h, pkg);

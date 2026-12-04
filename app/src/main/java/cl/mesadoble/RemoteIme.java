@@ -35,9 +35,11 @@ public class RemoteIme extends InputMethodService implements Link.Listener {
         hub = Hub.get(this);
         hub.ensureStarted();
         hub.add(this);
+        ClipSync.watch(this, hub);   // portapapeles del principal → extendido (Android solo lo deja leer al teclado)
     }
 
     @Override public void onDestroy() {
+        ClipSync.unwatch(this);
         hub.remove(this);
         hub.setImeReady(false);
         super.onDestroy();

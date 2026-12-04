@@ -27,7 +27,8 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
 4. **No trabajar directo en `main`.** Cada envío a `main` compila y **publica una versión** que los teléfonos
    instalan solos. Trabaja en tu rama y abre un *pull request*; el dueño lo aprueba con "Merge".
 5. **Nada de "lanzar/traspasar ventanas" entre pantallas** con una flecha: se probó, trabó el tacto y se quitó
-   a pedido. No volver a proponerlo.
+   a pedido. Tampoco pasar videos o páginas con la flecha naranja (`MoveTo`, quitado en dic. 2026: "un fracaso").
+   No volver a proponerlo.
 8. **Las dos pantallas son UNA sola.** Lo que se reparte entre los dos teléfonos (lista de notificaciones, gestor
    de archivos) se comporta como un solo elemento: se mueve junto, sin bordes en la unión. La franja blanca de los
    dibujos del dueño es el espacio físico **entre** los teléfonos (fuera de las pantallas).
@@ -127,22 +128,14 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
 - La mesa NO se reacomoda sola: ni al volver (antes `alignApps` en `onResume`, que con un tamaño de pantalla
   pasajero —al actualizar o girar— desordenaba) ni al agregar una app (antes `arrangeApps` las reordenaba todas por
   nombre). La app nueva va a la primera celda libre; ordenar es solo a mano (Escritorios › Ordenar y alinear).
-- **Pasar videos y páginas** (`MoveTo`, pref `moveArrow`, en Configuración y pruebas): cada teléfono mira su app
-  del frente (`MesaAccess` → `onFront`, en los dos). Con YouTube o un navegador, ahí mismo sale una flecha naranja
-  chica sin letras (1,6 teclas de ancho, degradado + brillo + sombra, flota): en el principal abajo a la izquierda
-  apuntando abajo; en el extendido arriba a la izquierda apuntando arriba (devolver). Tocar → `request` local
-  (YouTube: primero el id de su sesión si lo trae; si no, Compartir › Copiar vínculo, y si no se ve: toque al
-  centro para mostrar controles y luego Atrás para salir de pantalla completa; el segundo se toma antes; se pausa.
-  Navegador: barra de direcciones) →
-  `moveOpen {url, pkg}` al otro, que lo abre en su misma app o en la de siempre; aquí se va al inicio. Lanzarla fuera
-  de la pantalla la descarta para esa app. Compartir › "Al otro teléfono" (`MoveTo.ShareIn`) sirve a mano.
-  - Leer lo copiado: Android solo deja leer el portapapeles a la app del frente o al teclado; si no se puede,
-    `MoveTo.ClipGrab` (ventana invisible) toma el foco, lo lee y se cierra. Respaldo: `lastYtId` (el último video
-    que llegó del otro teléfono), para devolverlo.
-  - Sonido por el principal (pref `moveSound`, def. sí): al llegar un video/página al extendido, este captura el
-    sonido de sus apps (`CaptureService` con `rev`, `CaptureActivity` pide "Iniciar ahora"), se silencia (volumen
-    de música a 0, se restaura al terminar) y manda el audio; el principal lo toca (`soundHome` →
-    `Boost.listen(…, sync=false)`), así suenan sus audífonos Bluetooth. Se detiene al dejar esa app o devolverla.
+- **Pestaña de apps recientes en el extendido** (`RecentsDrawer`, pref compartida `recDrawer`, def. sí, en
+  Configuración y pruebas): cuando otra app tapa a ChronOS en el extendido (`MesaAccess` → `onFront`), queda una
+  pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, sobre la barra de gestos).
+  Deslizar hacia arriba o tocar → barra igual a la action bar con `TaskbarView` (recientes del principal por
+  `recReq`/`recList`; tocar abre en el principal con `launch`, mantener marca para cerrar). El logo vuelve el
+  extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Ventana de la accesibilidad; solo conectados.
+- **Portapapeles** (`ClipSync`): lo copiado en el principal se copia en el extendido (`clip {x}`). Android 10+ solo
+  deja leerlo en segundo plano al teclado elegido: lo escucha `RemoteIme` (el teclado de ChronOS en el principal).
 - **Zona Wi-Fi de un toque** (`Hotspot`): Android no deja encenderla a una app; la accesibilidad abre su pantalla de
   Ajustes, toca el interruptor de la fila "Zona Wi-Fi…" (o el de arriba) y vuelve atrás. Botón de la barra rápida.
 - **Menú Apagar** (único botón del inicio; ya no están "Teléfono normal" ni "Cerrar ChronOS"): Apagar teléfonos

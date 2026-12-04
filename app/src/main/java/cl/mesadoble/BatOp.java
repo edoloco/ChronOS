@@ -103,8 +103,23 @@ final class BatOp {
         int md = am == null ? AudioManager.MODE_NORMAL : am.getMode();
         if (md == AudioManager.MODE_IN_CALL || md == AudioManager.MODE_RINGTONE) return "llamada";
         String f = MesaAccess.front;
-        if (f != null && (MoveTo.YT.equals(f) || MoveTo.isBrowser(app, f))) return "video o página a la vista";
+        if (f != null && ("com.google.android.youtube".equals(f) || isBrowser(app, f))) return "video o página a la vista";
         return null;
+    }
+
+    private static java.util.Set<String> browsers;
+    static boolean isBrowser(Context c, String pkg) {
+        if (browsers == null) {
+            browsers = new java.util.HashSet<>();
+            try {
+                android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("http://example.com"))
+                        .addCategory(android.content.Intent.CATEGORY_BROWSABLE);
+                for (android.content.pm.ResolveInfo r : c.getPackageManager().queryIntentActivities(i, 0x00020000))
+                    if (r.activityInfo != null) browsers.add(r.activityInfo.packageName);
+            } catch (Exception ignored) { }
+            browsers.remove(c.getPackageName());
+        }
+        return browsers.contains(pkg);
     }
 
     private static final Runnable tick = new Runnable() {

@@ -2056,17 +2056,11 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
         sh.option(Ui.UNLOCK, -1, "Al separar los teléfonos: " + (sm == Proximity.MAG ? "por imán" : sm == Proximity.BT ? "por Bluetooth" : "no hacer nada"),
                 "Pasar solo a teléfono normal cuando se alejan" + (sm == Proximity.OFF ? "" : (Proximity.ask(this) ? " · pregunta" : " · sin preguntar")),
                 sm != Proximity.OFF, this::sepMenu);
-        boolean mv = MoveTo.enabled(this);
-        sh.option(Ui.SEND, -1, "Flecha para pasar videos y páginas: " + (mv ? "sí" : "no"),
-                "Con YouTube o un navegador: flecha chica para mandarlo al otro teléfono (y devolverlo)", mv, () -> {
-                    setShared("moveArrow", !mv);
-                    MoveTo.reoffer(this, hub);
-                    configMenu();
-                });
-        boolean ms = MoveTo.soundHome(this);
-        sh.option(Ui.RECEIVE, -1, "Sonido de lo que pasas al extendido: " + (ms ? "por el principal" : "en el extendido"),
-                "Por el principal: siguen sonando sus audífonos Bluetooth (Android pide aceptar «Iniciar ahora» en el extendido)", ms, () -> {
-                    setShared("moveSound", !ms);
+        boolean rd = RecentsDrawer.enabled(this);
+        sh.option(Ui.SEND, -1, "Pestaña de apps recientes en el extendido: " + (rd ? "sí" : "no"),
+                "Cuando otra app tapa a ChronOS en el extendido: pestaña abajo a la derecha, se desliza hacia arriba", rd, () -> {
+                    setShared("recDrawer", !rd);
+                    RecentsDrawer.refresh(this, hub);
                     configMenu();
                 });
         boolean ycOn = LiveChat.enabled(this);
