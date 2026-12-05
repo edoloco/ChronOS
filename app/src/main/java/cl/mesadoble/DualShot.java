@@ -10,7 +10,6 @@ import android.graphics.Paint;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Environment;
-import android.os.FileObserver;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
@@ -42,7 +41,6 @@ final class DualShot {
     private DualShot() { }
 
     private static final Handler h = new Handler(Looper.getMainLooper());
-    private static final List<FileObserver> obs = new ArrayList<>();
     private static long lastAuto;
     private static Bitmap pendingP;   // (principal) su pantalla, tomada al pedir la captura desde aquí
     private static long pendingAt;
@@ -113,7 +111,7 @@ final class DualShot {
         String msg = ok ? (p == null ? "Captura del extendido guardada en el principal (el principal no pudo capturar)" : "Captura doble guardada en el principal (Imágenes › Screenshots)")
                 : "No se pudo guardar la captura doble";
         toast(app, msg);
-        if (hub.connected()) hub.send("toast", "x", msg);
+        if (hub.connected()) { hub.send("toast", "x", msg); if (ok) hub.send("dshotOk"); }
     }
 
     // ---------------- extendido ----------------
@@ -139,31 +137,77 @@ final class DualShot {
         } catch (Throwable t) { hub.send("dshot", "err", "no se pudo preparar la imagen del extendido"); }
     }
 
-    /** (extendido) mira las carpetas de capturas: una captura normal del sistema arma la doble en el principal. */
+    private static android.database.ContentObserver observer;
+    private static long lastId = -1, sentId = -1;
+    private static boolean warned;
+
+    /**
+     * (extendido) mira la galería: una captura normal del sistema arma la doble en el principal. En Android 11+ el
+     * sistema guarda las capturas sin avisar a quien mira la carpeta (FileObserver no sirve): se escucha MediaStore.
+     */
     static void watch(Context c, Hub hub) {
-        if (!obs.isEmpty() || hub.isPrincipal() || android.os.Build.VERSION.SDK_INT < 29) return;
+        if (observer != null || hub.isPrincipal()) return;
         Context app = c.getApplicationContext();
-        File[] dirs = {new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "Screenshots"),
-                new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DCIM), "Screenshots")};
-        for (File d : dirs) {
-            FileObserver fo = new FileObserver(d, FileObserver.CLOSE_WRITE | FileObserver.MOVED_TO) {
-                @Override public void onEvent(int ev, String name) {
-                    if (name == null || name.startsWith(".") || !name.matches("(?i).*\\.(png|jpe?g|webp)$")) return;
-                    if (!enabled(app) || !hub.connected() || hub.isPrincipal()) return;
-                    long now = System.currentTimeMillis();
-                    if (now - lastAuto < 3000) return;
-                    lastAuto = now;
-                    File f = new File(d, name);
-                    h.postDelayed(() -> RecentApps.worker.execute(() -> {
-                        Bitmap b = null;
-                        try { b = BitmapFactory.decodeFile(f.getAbsolutePath()); } catch (Throwable ignored) { }
-                        if (b != null) sendImg(hub, b);
-                    }), 400);
-                }
-            };
-            fo.startWatching();
-            obs.add(fo);
+        observer = new android.database.ContentObserver(h) {
+            @Override public void onChange(boolean self, Uri uri) {
+                if (!enabled(app) || !hub.connected() || hub.isPrincipal()) return;
+                h.removeCallbacks(check);
+                check = () -> RecentApps.worker.execute(() -> look(app, hub));
+                h.postDelayed(check, 900);   // que termine de escribirse
+            }
+        };
+        try { app.getContentResolver().registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, observer); }
+        catch (Exception e) { observer = null; }
+    }
+
+    private static Runnable check = () -> { };
+
+    /** La imagen más nueva de la galería: si es una captura recién hecha, va al principal. */
+    private static void look(Context app, Hub hub) {
+        long now = System.currentTimeMillis();
+        if (android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager()) {
+            // sin permiso no se puede saber si la imagen nueva es una captura: solo se avisa (una vez)
+            if (!warned) { warned = true; toast(app, "Captura doble: dale a ChronOS el acceso a todos los archivos en el extendido"); }
+            return;
         }
+        try (android.database.Cursor cur = app.getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+                new String[]{MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, "relative_path", MediaStore.Images.Media.DATE_ADDED},
+                null, null, MediaStore.Images.Media.DATE_ADDED + " DESC")) {
+            if (cur == null || !cur.moveToFirst()) { noAccess(app, hub); return; }
+            long id = cur.getLong(0);
+            String name = String.valueOf(cur.getString(1)), rel = String.valueOf(cur.getString(2));
+            long added = cur.getLong(3) * 1000;
+            if (id == lastId) return;
+            lastId = id;
+            if (now - added > 20_000) return;
+            if (!(name + " " + rel).toLowerCase(Locale.ROOT).contains("screenshot")) return;
+            if (now - lastAuto < 3000) return;
+            lastAuto = now;
+            Uri u = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
+            Bitmap b = null;
+            try (java.io.InputStream in = app.getContentResolver().openInputStream(u)) { b = BitmapFactory.decodeStream(in); }
+            catch (Exception ignored) { }
+            if (b == null) { noAccess(app, hub); return; }
+            sentId = id;
+            sendImg(hub, b);
+        } catch (Exception e) { noAccess(app, hub); }
+    }
+
+    /** Sin permiso para leer la galería: se captura la pantalla con la accesibilidad (aviso una vez). */
+    private static void noAccess(Context app, Hub hub) {
+        long now = System.currentTimeMillis();
+        if (now - lastAuto < 3000) return;
+        lastAuto = now;
+        if (!warned) { warned = true; toast(app, "Para la captura doble, dale a ChronOS el acceso a todos los archivos en el extendido"); }
+        h.postDelayed(() -> capture(app, hub), 1200);
+    }
+
+    /** (extendido) el principal guardó la doble: se borra la captura suelta de aquí (queda una sola imagen). */
+    static void savedOk(Context c) {
+        if (sentId < 0) return;
+        Uri u = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, sentId);
+        sentId = -1;
+        RecentApps.worker.execute(() -> { try { c.getContentResolver().delete(u, null, null); } catch (Exception ignored) { } });
     }
 
     private static void toast(Context c, String s) { h.post(() -> Toast.makeText(c, s, Toast.LENGTH_LONG).show()); }

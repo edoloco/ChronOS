@@ -133,13 +133,17 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
   pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, pegada al borde de abajo: `y = 0` + `setFitInsetsTypes(0)`; **no usar `FLAG_LAYOUT_NO_LIMITS`**: con gravedad abajo la dejaba fuera de la pantalla).
   Deslizar hacia arriba o tocar → barra igual a la action bar con `TaskbarView` (recientes del principal por
   `recReq`/`recList`; tocar abre en el principal con `launch`, mantener marca para cerrar). El logo vuelve el
-  extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Ventana de la accesibilidad; solo conectados.
+  extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Se muestra cuando `MainActivity` del extendido está detenida (`deskVisible`, onResume/onStop) —no depende de la
+  accesibilidad, que Android apaga si la app se cae—; con accesibilidad usa su ventana y además descarta otras
+  pantallas de ChronOS; sin ella, ventana flotante normal. Nunca sobre la pantalla de bloqueo; solo conectados.
 - **Abrir aquí** (menú Inicio, solo en el extendido, `hereBtn` / `openHereMenu`): grilla con buscador de las apps
   instaladas en el extendido; tocar una la abre en el extendido (forzado: lo normal es que se abran en el principal).
 - **Captura doble** (`DualShot`): las dos pantallas en una imagen (principal arriba, extendido abajo, mismo ancho,
   franja negra de unión), guardada en el PRINCIPAL en Imágenes › Screenshots (`ChronOS_doble_…jpg`). Disparos:
-  captura normal del sistema en el extendido (`FileObserver` en Pictures/Screenshots y DCIM/Screenshots, necesita
-  acceso a todos los archivos; pref compartida `dualShot`, def. sí) o Accesos rápidos › Captura en el principal.
+  captura normal del sistema en el extendido (`ContentObserver` de MediaStore: la imagen más nueva con "screenshot"
+  en nombre o carpeta, de hace < 20 s; **FileObserver no sirve** en Android 11+, el sistema escribe sin avisar;
+  necesita acceso a todos los archivos; pref compartida `dualShot`, def. sí). Al guardarse la doble (`dshotOk`) el
+  extendido borra su captura suelta: queda UNA sola imagen o Accesos rápidos › Captura en el principal.
   Mensajes `dshotReq` (principal → extendido), `dshot {img|err}` (extendido → principal), `toast {x}`.
   Cada pantalla con `Sketch.take` (accesibilidad, Android 11+) + `Sketch.rotate(…, Sketch.rot(s))`.
 - **Portapapeles** (`ClipSync`): lo copiado en el principal se copia en el extendido (`clip {x}`). Android 10+ solo

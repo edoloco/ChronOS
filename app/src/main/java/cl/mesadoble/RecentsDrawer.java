@@ -41,6 +41,9 @@ final class RecentsDrawer {
     private static WindowManager wm;
     private static Hub hub;
     private static String front = "";
+    private static Context appCtx;
+    /** (lo pone MainActivity) la mesa de ChronOS está a la vista en este teléfono. */
+    static volatile boolean deskVisible = true;
 
     static boolean enabled(Context c) { return c.getSharedPreferences("mesa", Context.MODE_PRIVATE).getBoolean("recDrawer", true); }
 
@@ -55,22 +58,33 @@ final class RecentsDrawer {
 
     /** Mostrar u ocultar la pestaña según el papel, la conexión, el ajuste y la app del frente. */
     static void refresh(Context c, Hub hb) {
+        if (Looper.myLooper() != Looper.getMainLooper()) { h.post(() -> refresh(c, hb)); return; }
         hub = hb;
         Context app = c.getApplicationContext();
-        boolean want = hb != null && !hb.isPrincipal() && hb.connected() && enabled(app) && MesaAccess.instance != null
-                && !front.isEmpty() && !front.equals(app.getPackageName());
+        appCtx = app;
+        // la mesa tapada (MainActivity detenida) basta; con la accesibilidad además se mira que lo de adelante no sea
+        // otra pantalla de ChronOS (teclado, archivos…)
+        boolean other = !deskVisible && (MesaAccess.instance == null || front.isEmpty() || !front.equals(app.getPackageName()));
+        boolean can = MesaAccess.instance != null || Settings.canDrawOverlays(app);
+        boolean want = hb != null && !hb.isPrincipal() && hb.connected() && enabled(app) && can && other && !hb.keyboardVisible
+                && !((android.app.KeyguardManager) app.getSystemService(Context.KEYGUARD_SERVICE)).isKeyguardLocked();
         if (want && view == null) show();
-        else if (!want && view != null) hide();
+        else if (!want && view != null && !view.open) hide();
+        h.removeCallbacks(recheck);
+        if (hb != null && !hb.isPrincipal()) h.postDelayed(recheck, 1500);
     }
+
+    private static final Runnable recheck = () -> { if (appCtx != null && hub != null) refresh(appCtx, hub); };
 
     /** Lista del principal (recList). */
     static void onList(JSONObject m) { if (view != null) view.bar.set(m); }
 
     private static void show() {
         MesaAccess s = MesaAccess.instance;
-        if (s == null) return;
-        wm = (WindowManager) s.getSystemService(Context.WINDOW_SERVICE);
-        view = new Drawer(s);
+        Context ctx = s != null ? s : appCtx;   // sin accesibilidad: ventana flotante normal
+        if (ctx == null) return;
+        wm = (WindowManager) ctx.getSystemService(Context.WINDOW_SERVICE);
+        view = new Drawer(ctx, s != null);
         try { wm.addView(view, view.params(false)); } catch (Exception e) { view = null; }
     }
 
@@ -95,6 +109,7 @@ final class RecentsDrawer {
         ValueAnimator anim;
         float downX, downY;
         final int slop;
+        final boolean acc;
 
         // medidas, como la action bar del extendido (ChronoBar NAV)
         float strip() { return (4 + ChronoBar.ROW_T + 4) * dp; }
@@ -102,8 +117,9 @@ final class RecentsDrawer {
         float tabW() { return 96 * dp; }
         float closedH() { return 26 * dp; }
 
-        Drawer(Context c) {
+        Drawer(Context c, boolean acc) {
             super(c);
+            this.acc = acc;
             dp = c.getResources().getDisplayMetrics().density;
             slop = ViewConfiguration.get(c).getScaledTouchSlop();
             night = (c.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
@@ -137,7 +153,7 @@ final class RecentsDrawer {
         }
 
         WindowManager.LayoutParams params(boolean o) {
-            int type = WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY;
+            int type = acc ? WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY : WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     o ? -1 : Math.round(tabW()), Math.round(o ? tabH() : closedH()), type,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
@@ -166,6 +182,7 @@ final class RecentsDrawer {
             anim.addListener(new android.animation.AnimatorListenerAdapter() {
                 @Override public void onAnimationEnd(android.animation.Animator a) {
                     if (open || view != Drawer.this) return;
+                    if (deskVisible) { hide(); return; }
                     bar.setVisibility(GONE);
                     setAlpha(0.8f);
                     try { wm.updateViewLayout(Drawer.this, params(false)); } catch (Exception ignored) { }

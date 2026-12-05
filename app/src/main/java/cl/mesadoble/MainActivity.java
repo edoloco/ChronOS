@@ -294,11 +294,15 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
 
     @Override protected void onStop() {
         stoppedSinceResume = true;
+        RecentsDrawer.deskVisible = false;   // otra cosa tapa la mesa: en el extendido sale la pestaña de recientes
+        RecentsDrawer.refresh(this, hub());
         super.onStop();
     }
 
     @Override protected void onResume() {
         stoppedSinceResume = false;
+        RecentsDrawer.deskVisible = true;
+        RecentsDrawer.refresh(this, hub());
         super.onResume();
         blockTouchUntil = android.os.SystemClock.uptimeMillis() + 450;
         ForceView.apply(this);   // por si se acaba de dar el permiso
@@ -2148,14 +2152,17 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
                 sm != Proximity.OFF, this::sepMenu);
         boolean rd = RecentsDrawer.enabled(this);
         sh.option(Ui.SEND, -1, "Pestaña de apps recientes en el extendido: " + (rd ? "sí" : "no"),
-                "Cuando otra app tapa a ChronOS en el extendido: pestaña abajo a la derecha, se desliza hacia arriba", rd, () -> {
+                "Cuando otra app tapa a ChronOS en el extendido: pestaña abajo a la derecha, se desliza hacia arriba"
+                        + (MesaAccess.instance == null && !android.provider.Settings.canDrawOverlays(this) ? " · FALTA la accesibilidad de ChronOS en este teléfono" : ""), rd, () -> {
                     setShared("recDrawer", !rd);
                     RecentsDrawer.refresh(this, hub);
                     configMenu();
                 });
         boolean dsh = DualShot.enabled(this);
         sh.option(Ui.IMAGE, -1, "Captura en el extendido → doble en el principal: " + (dsh ? "sí" : "no"),
-                "Una captura normal en el extendido guarda las dos pantallas juntas en el principal (Imágenes › Screenshots)", dsh, () -> {
+                "Una captura normal en el extendido guarda las dos pantallas juntas en el principal (Imágenes › Screenshots)"
+                        + (MesaAccess.instance == null ? " · FALTA la accesibilidad de ChronOS en este teléfono" : "")
+                        + (!hub.isPrincipal() && android.os.Build.VERSION.SDK_INT >= 30 && !android.os.Environment.isExternalStorageManager() ? " · FALTA el acceso a todos los archivos aquí" : ""), dsh, () -> {
                     setShared("dualShot", !dsh);
                     configMenu();
                 });
