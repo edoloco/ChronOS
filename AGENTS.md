@@ -130,12 +130,18 @@ ChronOS une **dos teléfonos Android como si fueran uno** (unidos por el lado la
   nombre). La app nueva va a la primera celda libre; ordenar es solo a mano (Escritorios › Ordenar y alinear).
 - **Pestaña de apps recientes en el extendido** (`RecentsDrawer`, pref compartida `recDrawer`, def. sí, en
   Configuración y pruebas): cuando otra app tapa a ChronOS en el extendido (`MesaAccess` → `onFront`), queda una
-  pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, pegada al borde de abajo: `y = 0` + `FLAG_LAYOUT_NO_LIMITS`, no flotando).
+  pestaña chica abajo a la derecha (forma de la pestaña del logo de la action bar NAV, pegada al borde de abajo: `y = 0` + `setFitInsetsTypes(0)`; **no usar `FLAG_LAYOUT_NO_LIMITS`**: con gravedad abajo la dejaba fuera de la pantalla).
   Deslizar hacia arriba o tocar → barra igual a la action bar con `TaskbarView` (recientes del principal por
   `recReq`/`recList`; tocar abre en el principal con `launch`, mantener marca para cerrar). El logo vuelve el
   extendido a ChronOS. Se cierra hacia abajo o tocando fuera. Ventana de la accesibilidad; solo conectados.
 - **Abrir aquí** (menú Inicio, solo en el extendido, `hereBtn` / `openHereMenu`): grilla con buscador de las apps
   instaladas en el extendido; tocar una la abre en el extendido (forzado: lo normal es que se abran en el principal).
+- **Captura doble** (`DualShot`): las dos pantallas en una imagen (principal arriba, extendido abajo, mismo ancho,
+  franja negra de unión), guardada en el PRINCIPAL en Imágenes › Screenshots (`ChronOS_doble_…jpg`). Disparos:
+  captura normal del sistema en el extendido (`FileObserver` en Pictures/Screenshots y DCIM/Screenshots, necesita
+  acceso a todos los archivos; pref compartida `dualShot`, def. sí) o Accesos rápidos › Captura en el principal.
+  Mensajes `dshotReq` (principal → extendido), `dshot {img|err}` (extendido → principal), `toast {x}`.
+  Cada pantalla con `Sketch.take` (accesibilidad, Android 11+) + `Sketch.rotate(…, Sketch.rot(s))`.
 - **Portapapeles** (`ClipSync`): lo copiado en el principal se copia en el extendido (`clip {x}`). Android 10+ solo
   deja leerlo en segundo plano al teclado elegido: lo escucha `RemoteIme` (el teclado de ChronOS en el principal).
 - **Zona Wi-Fi de un toque** (`Hotspot`): Android no deja encenderla a una app; la accesibilidad abre su pantalla de

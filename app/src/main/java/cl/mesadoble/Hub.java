@@ -301,6 +301,7 @@ public class Hub implements Link.Listener {
             sendBattery();
             Peri.share();
             main.postDelayed(() -> RecentsDrawer.refresh(app, this), 1500);   // pestaña de apps recientes (extendido)
+            DualShot.watch(app, this);   // extendido: captura normal → captura doble en el principal
             if (prefs.getBoolean("forceViewPending", false)) {   // vista forzada elegida sin conexión
                 prefs.edit().putBoolean("forceViewPending", false).apply();
                 send("forceView", "v", ForceView.mode(app, true), "w", 1);
@@ -502,6 +503,9 @@ public class Hub implements Link.Listener {
             return;
         }
         if ("soundHome".equals(t)) { if (isPrincipal()) Boost.listen(app, this, m.optBoolean("on"), false); return; }   // sonido del extendido aquí
+        if ("toast".equals(t)) { toast(m.optString("x")); return; }
+        if ("dshotReq".equals(t)) { if (!isPrincipal()) main.post(() -> DualShot.capture(app, this)); return; }   // captura doble
+        if ("dshot".equals(t)) { if (isPrincipal()) main.post(() -> DualShot.received(app, this, m)); return; }
         if ("clip".equals(t)) { if (!isPrincipal()) main.post(() -> ClipSync.received(app, m)); return; }   // portapapeles del principal
         if ("homeAll".equals(t)) {   // se tocó Inicio en el otro teléfono: aquí se cierran los teclados y vuelve la mesa
             main.post(() -> {

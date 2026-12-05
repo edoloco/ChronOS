@@ -141,10 +141,13 @@ final class RecentsDrawer {
             WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
                     o ? -1 : Math.round(tabW()), Math.round(o ? tabH() : closedH()), type,
                     WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
-                            | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                            | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                     PixelFormat.TRANSLUCENT);
             lp.gravity = Gravity.BOTTOM | Gravity.RIGHT;
-            lp.y = 0;   // pegada al borde de abajo de la pantalla (sobre la barra de gestos de Android)
+            lp.y = 0;   // pegada al borde de abajo de la pantalla
+            // sin FLAG_LAYOUT_NO_LIMITS (con él Android la ponía fuera de la pantalla): se ignoran las barras del sistema
+            if (android.os.Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);
+            if (android.os.Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
             return lp;
         }
 

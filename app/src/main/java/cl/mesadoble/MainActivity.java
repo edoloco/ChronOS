@@ -2153,6 +2153,12 @@ public class MainActivity extends Activity implements DeskView.Host, Link.Listen
                     RecentsDrawer.refresh(this, hub);
                     configMenu();
                 });
+        boolean dsh = DualShot.enabled(this);
+        sh.option(Ui.IMAGE, -1, "Captura en el extendido → doble en el principal: " + (dsh ? "sí" : "no"),
+                "Una captura normal en el extendido guarda las dos pantallas juntas en el principal (Imágenes › Screenshots)", dsh, () -> {
+                    setShared("dualShot", !dsh);
+                    configMenu();
+                });
         boolean ycOn = LiveChat.enabled(this);
         sh.option(Ui.NOTE, -1, "Chat en vivo de YouTube: " + (ycOn ? "sí" : "no"),
                 "Con un directo o estreno en pantalla flotante, sale una burbuja para abrir su chat al lado", ycOn, () -> {

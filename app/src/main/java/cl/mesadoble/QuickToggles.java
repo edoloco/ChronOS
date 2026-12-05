@@ -331,6 +331,7 @@ public class QuickToggles extends View {
                 else if (!open(new Intent(Settings.ACTION_AIRPLANE_MODE_SETTINGS))) open(new Intent(Settings.ACTION_WIRELESS_SETTINGS));
                 break;
             case "shot":
+                if (DualShot.startHere(c, Hub.get(c))) { toast("Captura doble: las dos pantallas…"); break; }
                 if (!global(9 /* GLOBAL_ACTION_TAKE_SCREENSHOT */))
                     toast(Updater.isLiviana(c) ? "La captura necesita la versión completa de ChronOS" : "Activa la accesibilidad de ChronOS para tomar capturas");
                 break;

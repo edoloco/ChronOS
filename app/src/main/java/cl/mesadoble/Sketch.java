@@ -102,7 +102,7 @@ final class Sketch {
     private static void stopOrientation() { if (orientL != null) { orientL.disable(); orientL = null; } }
 
     /** Giro de la vista respecto de la pantalla: lo que el teléfono está girado de verdad menos lo que giró la pantalla. */
-    private static int rot(MesaAccess s) {
+    static int rot(MesaAccess s) {
         int disp = 0;
         Point sc = screen(s);
         try { disp = ((WindowManager) s.getSystemService(android.content.Context.WINDOW_SERVICE)).getDefaultDisplay().getRotation() * 90; } catch (Exception ignored) { }
@@ -224,7 +224,7 @@ final class Sketch {
         });
     }
 
-    private static Bitmap rotate(Bitmap b, int r) {
+    static Bitmap rotate(Bitmap b, int r) {
         if (r == 0) return b;
         android.graphics.Matrix mx = new android.graphics.Matrix();
         mx.postRotate(r);
